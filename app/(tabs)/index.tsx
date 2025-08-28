@@ -1,75 +1,138 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from "react";
+import { Button, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+export default function App() {
+  const [titulo, setTitulo] = useState("");
+  const [costo, setCosto] = useState("");
+  const [gastos, setGastos] = useState([]);
+  const [total, setTotal] = useState(0);
 
-export default function HomeScreen() {
+  const agregarGasto = () => {
+    if (!titulo || !costo) return;
+
+    const nuevoGasto = {
+      id: Date.now().toString(),
+      titulo,
+      costo: parseFloat(costo),
+      pagado: false,
+    };
+
+    setGastos([...gastos, nuevoGasto]);
+    setTotal(total + nuevoGasto.costo);
+    setTitulo("");
+    setCosto("");
+  };
+
+  const marcarPagado = (id) => {
+    const gastosActualizados = gastos.map((g) =>
+      g.id === id ? { ...g, pagado: true } : g
+    );
+    const gastoPagado = gastos.find((g) => g.id === id);
+
+    if (gastoPagado && !gastoPagado.pagado) {
+      setTotal(total - gastoPagado.costo);
+    }
+
+    setGastos(gastosActualizados);
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    <View style={styles.container}>
+      <Text style={styles.titulo}>App De Control de Gastos</Text>
+
+      <TextInput
+        style={styles.input}
+        placeholder="Titulo del gasto (Ej: Café de Starbucks)"
+        value={titulo}
+        onChangeText={setTitulo}
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="Costo"
+        value={costo}
+        onChangeText={setCosto}
+        keyboardType="numeric"
+      />
+
+      <Button title="Agregar gasto" onPress={agregarGasto} />
+
+      <FlatList
+        data={gastos}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View style={styles.gasto}>
+            <Text
+              style={[
+                styles.textoGasto,
+                item.pagado && { textDecorationLine: "line-through", color: "gray" },
+              ]}
+            >
+              {item.titulo} - ${item.costo}
+            </Text>
+            {!item.pagado && (
+              <TouchableOpacity
+                style={styles.botonPagado}
+                onPress={() => marcarPagado(item.id)}
+              >
+                <Text style={styles.textoBoton}>Pagado</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      />
+
+      <Text style={styles.total}>Total: ${total.toFixed(2)}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 20,
+    marginTop: 40,
+    backgroundColor: "#f9f9f9",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  titulo: {
+    fontSize: 22,
+    fontWeight: "bold",
+    marginBottom: 20,
+    textAlign: "center",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    padding: 10,
+    marginBottom: 10,
+    borderRadius: 8,
+    backgroundColor: "#fff",
+  },
+  gasto: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#e6f7ff",
+    padding: 10,
+    marginVertical: 5,
+    borderRadius: 8,
+  },
+  textoGasto: {
+    fontSize: 16,
+  },
+  botonPagado: {
+    backgroundColor: "#4CAF50",
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 6,
+  },
+  textoBoton: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
+  total: {
+    fontSize: 20,
+    fontWeight: "bold",
+    marginTop: 20,
+    textAlign: "center",
   },
 });
